@@ -1,0 +1,17 @@
+# Secrets & local environment variables
+.env
+.env.*
+!.env.example
+
+# Raw scraped social media data (contains third-party emails, phone numbers, user IDs)
+data/raw/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
