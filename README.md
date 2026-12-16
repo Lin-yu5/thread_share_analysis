@@ -1,51 +1,69 @@
 # Threads AI 開發者推廣模式解碼器 (Threads AI Promoter)
 
-本專案為社群運算課程實作，透過 Apify 蒐集 675 篇 Threads AI 相關貼文（涵蓋公開媒體帳號 `@aiposthub` 32 篇與社群/獨立開發者貼文 643 篇，其中 291 篇為專案/工具推廣文），結合 Python 行為指標計算與 Gemini API 結構化語意標註，歸納開源專案與 AI Skills 在 Threads 上的高觸及推廣模式。
+> 社群運算課程實作：以 675 篇 Threads AI 相關貼文進行「行為指標 × LLM 語意標註」交叉分析，歸納開源專案與 AI Skills 在 Threads 上的高觸及推廣規律，並打造互動式視覺化與文案健檢工具。
 
-## 專案結構
+🔗 **線上展示（GitHub Pages）**：`https://<你的GitHub帳號>.github.io/<Repository名稱>/` *(上架後替換為實際網址)*
+
+---
+
+## 核心發現（291 篇專案／工具推廣文實證）
+
+| 維度 | 高表現模式 | 實證數據 |
+| :--- | :--- | :--- |
+| **外部連結位置** | 主文不放連結（移至留言區或串文尾篇） | 中位數瀏覽 **263** vs 含連結 **71**（差距 **3.7x**） |
+| **媒體格式** | 多圖輪播（Carousel） | 中位數瀏覽 **340**、破圈倍數 **5.9x** |
+| **切入視角** | 免費開源資源型 | 中位數瀏覽 **237**、平均分享讚比 **0.37** |
+| **開頭鉤子** | 具體數據成果 | 中位數瀏覽 **272**（對比平鋪直敘 90） |
+| **技術門檻** | 半技術實戰 | 中位數瀏覽 **213**、破圈倍數 **2.27x** |
+
+---
+
+## 互動網頁功能
+
+開啟根目錄的 `index.html`（或透過 GitHub Pages 存取）包含三個模組：
+
+1. **數據洞察儀表板**：以 Chart.js 呈現切入視角、開頭鉤子、CTA 類型、外連懲罰與技術門檻的中位數觸及比較。
+2. **爆文案例庫**：收錄 44 篇代表性去識別化案例，支援依切入視角、鉤子類型、媒體格式與關鍵字即時篩選。
+3. **文案流量健檢 & 三段式串文生成器**：即時評分草稿的演算法友善度，並將專案資訊轉為「痛點鉤子 → 實戰拆解 → 尾篇導流」三段式串文。
+
+---
+
+## 分析流程與專案結構
 
 ```text
 .
-├── index.html                           # 單頁互動式網頁應用（儀表板、44 篇案例庫、文案健檢與生成器）
-├── README.md                            # 專案說明
+├── index.html                           # 單頁互動式網頁應用（Tailwind CSS + Chart.js）
 ├── requirements.txt                     # Python 相依套件
-├── .env.example                         # 環境變數設定範例
-├── .gitignore                           # 排除金鑰與原始爬蟲資料
+├── .env.example                         # 環境變數範例
 ├── scripts/
-│   ├── step1_clean_and_metrics.py       # 資料清洗、去識別化與行為指標計算
-│   └── step2_semantic_tagging.py        # Gemini API 批次結構化語意標註（支援斷點續傳）
+│   ├── step1_clean_and_metrics.py       # 資料清洗、去識別化與行為指標（破圈倍數、互動率、分享讚比）
+│   └── step2_semantic_tagging.py        # Gemini API 結構化語意標註（Pydantic Schema + 斷點續傳）
 └── data/
-    ├── raw/                             # [不納入版控] 原始爬蟲資料（含第三方個人資訊，已加入 .gitignore）
-    └── processed/                       # 已去識別化之分析資料集
-        ├── cleaned_posts.json           # 清洗與指標計算結果（675 篇）
-        └── tagged_posts.json            # 語意標註結果（675 篇）
+    └── processed/                       # 已去識別化之分析資料集（675 篇）
+        ├── cleaned_posts.json
+        └── tagged_posts.json
 ```
 
-## 隱私與資料去識別化說明
+### 資料隱私與去識別化
+- 原始爬蟲檔案僅留存於本機，未納入公開版本庫（由 `.gitignore` 排除）。
+- 公開資料集與網頁案例庫中的所有個人帳號皆經 SHA-256 不可逆雜湊處理（`user_<hash>`），已移除個人貼文連結並遮蔽內文 Email，僅保留公開媒體研究對象 `@aiposthub`。
 
-- 原始爬蟲檔案放置於 `data/raw/` 並由 `.gitignore` 排除，不上傳至公開 Repository。
-- `data/processed/` 與 `index.html` 內的個人帳號均已以 SHA-256 不可逆雜湊去識別化（`user_<hash>`），移除個人貼文連結並遮蔽內文中的 Email；僅保留公開媒體研究對象 `@aiposthub`。
-- API Key 僅透過環境變數 `GEMINI_API_KEY` 注入，不寫死於程式碼中。
+---
 
-## 本機重現分析流程
+## 本機執行分析腳本（選用）
 
-1. 安裝套件：
-   ```bash
-   pip install -r requirements.txt
-   ```
-2. （選用）若要重新執行資料清洗，請將原始爬蟲檔放至 `data/raw/aiposthub.json` 與 `data/raw/search_posts.json`，再執行：
+若需重現資料處理與語意標註流程：
+
+```bash
+pip install -r requirements.txt
+```
+
+1. **資料清洗與指標計算**（需先將原始資料放置於 `data/raw/`）：
    ```bash
    python scripts/step1_clean_and_metrics.py
    ```
-3. （選用）若要重新執行 Gemini 語意標註，請先設定環境變數（參考 `.env.example`）：
-   ```powershell
-   $env:GEMINI_API_KEY="your_api_key"
+2. **Gemini 語意標註**（參考 `.env.example` 設定環境變數）：
+   ```bash
+   export GEMINI_API_KEY="your_api_key"
    python scripts/step2_semantic_tagging.py
    ```
-
-## 如何部署至 GitHub Pages
-
-1. 在 GitHub 建立一個公開 Repository（例如 `threads-ai-promoter`）並推送本專案。
-2. 進入 Repository 的 **Settings → Pages**。
-3. 在 **Source / Branch** 選擇 `main`、資料夾選擇 `/ (root)` 並按 **Save**。
-4. 等待約 1 分鐘即可開啟公開網頁：`https://<你的帳號>.github.io/threads-ai-promoter/`。
