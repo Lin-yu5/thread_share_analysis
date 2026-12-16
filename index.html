@@ -163,11 +163,22 @@
     /* Panels: keep panel element itself unstyled for hidden="until-found" compatibility */
     main {
       display: grid;
+      align-items: start;
       padding-bottom: 4rem;
     }
 
     [role="tabpanel"] {
       grid-area: 1 / 1;
+      min-width: 0;
+    }
+
+    [role="tabpanel"]:not([hidden]) {
+      position: relative;
+      z-index: 1;
+    }
+
+    [role="tabpanel"][hidden] {
+      pointer-events: none;
     }
 
     [role="tabpanel"]:focus-visible {
