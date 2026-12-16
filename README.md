@@ -2,7 +2,7 @@
 
 > 社群運算課程實作：以 675 篇 Threads AI 相關貼文進行「行為指標 × LLM 語意標註」交叉分析，歸納開源專案與 AI Skills 在 Threads 上的高觸及推廣規律，並打造互動式視覺化與文案健檢工具。
 
-🔗 **線上展示（GitHub Pages）**：`https://lin-yu5.github.io/thread_share_analysis/`
+🔗 **線上展示（GitHub Pages）**：`<https://lin-yu5.github.io/thread_share_analysis/>`
 
 ---
 
