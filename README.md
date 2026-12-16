@@ -1,23 +1,8 @@
-# Threads AI 開發者推廣模式解碼器
+# Threads AI 開發者推廣模式解碼器 (Threads AI Promoter)
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-GitHub_Pages-18181B?style=flat-square)](https://lin-yu5.github.io/thread_share_analysis/)
-[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square)](https://www.python.org/)
-[![Dataset](https://img.shields.io/badge/Sample-675_Posts-C2410C?style=flat-square)](#研究方法與資料管線)
+> 社群運算課程實作：以 675 篇 Threads AI 相關貼文進行「行為指標 × LLM 語意標註」交叉分析，歸納開源專案與 AI Skills 在 Threads 上的高觸及推廣規律，並打造互動式視覺化與文案健檢工具。
 
-**線上互動報告**：[https://lin-yu5.github.io/thread_share_analysis/](https://lin-yu5.github.io/thread_share_analysis/)
-
-本專案為社群運算（Social Computing）課程之實證研究與系統實作。透過分析 **675 篇** Threads 上與 AI 工具、Agent 及開源專案相關之公開貼文，結合**量化行為指標**與 **LLM 結構化語意標註**，探討獨立開發者在演算法分發機制下的內容擴散規律，並將研究結果轉化為可互動的視覺化報告與文案檢核工具。
-
----
-
-## 研究背景與問題意識
-
-隨著 AI 開發工具與 Agent Skills 快速普及，越來越多獨立開發者選擇在 Threads 推廣個人開源專案。然而，高技術價值的貼文往往因忽略平台分發特性（如主文外連降權、敘事門檻過高或缺乏視覺載體）而難以觸及核心受眾。
-
-本研究旨在透過實證資料回答以下問題：
-1. **外部連結懲罰**：主文直接附上 GitHub 或外部網址，對觸及中位數造成多大的影響？
-2. **內容框架與鉤子**：何種切入視角（Framing）、開頭鉤子（Hook）與技術深淺最能帶動小帳號破圈？
-3. **互動誘因設計**：不同 CTA（引導留言、提問討論、直接導流或無明顯 CTA）在瀏覽與分享行為上的差異為何？
+🔗 **線上展示（GitHub Pages）**：`https://<你的GitHub帳號>.github.io/<Repository名稱>/` *(上架後替換為實際網址)*
 
 ---
 
