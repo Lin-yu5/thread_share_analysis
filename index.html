@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <style>
     :root {
       --bg: #F6F5F0;
@@ -104,15 +105,44 @@
     }
 
     /* Accessible single-row tablist (styled strictly via aria-selected) */
+    .tablist-wrap {
+      position: relative;
+      border-top: 1px solid var(--border);
+    }
+
     .tablist {
       display: flex;
       gap: 1.75rem;
       overflow-x: auto;
       scrollbar-width: none;
-      border-top: 1px solid var(--border);
       padding-top: 0.15rem;
     }
     .tablist::-webkit-scrollbar { display: none; }
+
+    .tab-indicator {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 1px;
+      border-block-end: 2px solid var(--accent);
+      transform-origin: left center;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform;
+    }
+
+    .tablist-wrap.has-gsap .tab-indicator {
+      opacity: 1;
+    }
+
+    .tablist-wrap.has-gsap [role="tab"][aria-selected="true"]::after {
+      opacity: 0;
+    }
+
+    @media (forced-colors: active) {
+      .tab-indicator { display: none; }
+      .tablist-wrap.has-gsap [role="tab"][aria-selected="true"]::after { opacity: 1; }
+    }
 
     .tablist [role="tab"] {
       position: relative;
@@ -160,29 +190,14 @@
       border-block-end: 2px solid var(--accent);
     }
 
-    /* Panels: keep panel element itself unstyled for hidden="until-found" compatibility */
+    /* Panels: standard display:none toggling (zero overlapping layers) */
     main {
-      display: grid;
-      align-items: start;
+      display: block;
       padding-bottom: 4rem;
     }
 
-    [role="tabpanel"] {
-      grid-area: 1 / 1;
-      min-width: 0;
-    }
-
-    [role="tabpanel"]:not([hidden]) {
-      position: relative;
-      z-index: 1;
-    }
-
     [role="tabpanel"][hidden] {
-      pointer-events: none;
-    }
-
-    [role="tabpanel"]:focus-visible {
-      outline: none;
+      display: none !important;
     }
 
     .panel-body {
@@ -597,9 +612,12 @@
 
     .score-bar-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
       background: var(--muted);
-      transition: width 0.2s ease, background-color 0.2s ease;
+      transform: scaleX(0);
+      transform-origin: left center;
+      will-change: transform;
+      transition: background-color 0.2s ease;
     }
 
     .check-list {
@@ -757,6 +775,224 @@
       word-break: break-word;
     }
 
+    /* Cross-tab & Tech Entities Row */
+    .insight-split {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .entity-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .entity-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .entity-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0.4rem 0.68rem;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .entity-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .entity-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .entity-btn:hover .entity-count {
+      color: var(--accent);
+    }
+
+    .entity-hint {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 0.75rem;
+    }
+
+    /* Methodology Disclosure */
+    .method-box {
+      margin-top: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.95rem 1.35rem;
+    }
+
+    .method-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    .method-list {
+      margin: 0.85rem 0 0.2rem;
+      padding-left: 1.2rem;
+      font-size: 0.84rem;
+      color: var(--ink-2);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    /* Char Counter & Thread Preview */
+    .label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .char-counter {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-counter.warn { color: var(--warn); font-weight: 600; }
+    .char-counter.danger { color: var(--danger); font-weight: 600; }
+
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .view-toggle button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: 0.32rem 0.7rem;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .view-toggle button[aria-pressed="true"] {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .preview-shell {
+      max-width: 560px;
+      margin: 0.5rem auto 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 1.15rem 1.25rem;
+    }
+
+    .preview-shell[hidden], .thread-grid[hidden] { display: none; }
+
+    .preview-post {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 0.75rem;
+      padding-bottom: 1.1rem;
+    }
+
+    .preview-post:last-child { padding-bottom: 0; }
+
+    .preview-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .preview-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .preview-line {
+      width: 2px;
+      flex: 1;
+      background: var(--border-strong);
+      border-radius: 2px;
+      min-height: 20px;
+    }
+
+    .preview-post:last-child .preview-line { display: none; }
+
+    .preview-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.3rem;
+      font-size: 0.8rem;
+    }
+
+    .preview-handle {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .preview-text {
+      margin: 0;
+      font-size: 0.875rem;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .preview-actions {
+      margin-top: 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
     /* Footer */
     footer {
       border-top: 1px solid var(--border);
@@ -782,7 +1018,7 @@
       .kpi-strip { grid-template-columns: repeat(2, 1fr); }
       .kpi-item:nth-child(2) { border-right: 0; }
       .kpi-item:nth-child(1), .kpi-item:nth-child(2) { border-bottom: 1px solid var(--border); }
-      .charts-grid, .workbench, .cases-grid, .takeaway-grid, .thread-grid { grid-template-columns: 1fr; }
+      .charts-grid, .insight-split, .workbench, .cases-grid, .takeaway-grid, .thread-grid { grid-template-columns: 1fr; }
       .filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
@@ -806,43 +1042,46 @@
         <div class="meta-pill">N = 675 · Promo = 291 · Anonymized</div>
       </div>
 
-      <div class="tablist" role="tablist" aria-label="報告章節">
-        <button type="button" role="tab" id="tab-dashboard" aria-selected="true" tabindex="0">
-          <span class="tab-num">01</span> 數據洞察
-        </button>
-        <button type="button" role="tab" id="tab-explorer" aria-selected="false" tabindex="-1">
-          <span class="tab-num">02</span> 案例檢索 (44)
-        </button>
-        <button type="button" role="tab" id="tab-generator" aria-selected="false" tabindex="-1">
-          <span class="tab-num">03</span> 文案健檢與串文生成
-        </button>
+      <div class="tablist-wrap" id="tablistWrap">
+        <div class="tablist" role="tablist" aria-label="報告章節">
+          <button type="button" role="tab" id="tab-dashboard" aria-selected="true" tabindex="0">
+            <span class="tab-num">01</span> 數據洞察
+          </button>
+          <button type="button" role="tab" id="tab-explorer" aria-selected="false" tabindex="-1">
+            <span class="tab-num">02</span> 案例檢索 (44)
+          </button>
+          <button type="button" role="tab" id="tab-generator" aria-selected="false" tabindex="-1">
+            <span class="tab-num">03</span> 文案健檢與串文生成
+          </button>
+        </div>
+        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
       </div>
     </div>
   </header>
 
   <main class="container">
     <!-- Panel 1: Dashboard -->
-    <section role="tabpanel" id="panel-dashboard" aria-labelledby="tab-dashboard" tabindex="0">
+    <section role="tabpanel" id="panel-dashboard" aria-labelledby="tab-dashboard">
       <div class="panel-body">
         <div class="kpi-strip" aria-label="核心研究指標">
           <div class="kpi-item">
             <div class="kpi-label">有效分析樣本</div>
-            <div class="kpi-value">675<span class="kpi-unit">篇</span></div>
+            <div class="kpi-value"><span data-count="675">675</span><span class="kpi-unit">篇</span></div>
             <div class="kpi-note">媒體對照 32 篇 · 社群開發者 643 篇</div>
           </div>
           <div class="kpi-item">
             <div class="kpi-label">主文不放連結觸及倍率</div>
-            <div class="kpi-value accent">3.7×</div>
+            <div class="kpi-value accent"><span data-count="3.7" data-decimals="1">3.7</span>×</div>
             <div class="kpi-note">中位數 263 vs 含連結 71 次瀏覽</div>
           </div>
           <div class="kpi-item">
             <div class="kpi-label">最佳媒體格式（推廣文）</div>
-            <div class="kpi-value">340<span class="kpi-unit">次</span></div>
+            <div class="kpi-value"><span data-count="340">340</span><span class="kpi-unit">次</span></div>
             <div class="kpi-note">多圖輪播中位數 · 破圈倍數 5.90×</div>
           </div>
           <div class="kpi-item">
             <div class="kpi-label">最高轉傳切入視角</div>
-            <div class="kpi-value">237<span class="kpi-unit">次</span></div>
+            <div class="kpi-value"><span data-count="237">237</span><span class="kpi-unit">次</span></div>
             <div class="kpi-note">免費開源資源型 · 平均分享讚比 0.37</div>
           </div>
         </div>
@@ -898,13 +1137,38 @@
           </figure>
         </div>
 
+        <div class="insight-split">
+          <figure class="chart-card">
+            <figcaption>
+              <div class="chart-title">
+                <span>5. 交叉交互效果：媒體格式 × 主文是否含連結</span>
+                <span class="chart-n">n = 291</span>
+              </div>
+              <p class="chart-desc">視覺型貼文對外連懲罰最敏感：單圖無連結中位數 570.5 vs 含連結 60（差距 9.5×），多圖輪播無連結更達 708 次。</p>
+            </figcaption>
+            <div class="chart-wrap" style="height:245px;"><canvas id="chartMediaUrl" aria-label="媒體格式與外連懲罰交叉對比長條圖"></canvas></div>
+          </figure>
+
+          <section class="entity-panel" aria-labelledby="entityHeading">
+            <div>
+              <div class="chart-title" id="entityHeading">
+                <span>熱門 AI 技術關鍵字排行</span>
+                <span class="chart-n">promo n = 291</span>
+              </div>
+              <p class="chart-desc" style="margin-bottom:0.9rem;">來自 Gemini 語意標註萃取之 <code>key_tech_entities</code>（每篇去重計次）。</p>
+              <div id="entityList" class="entity-list"></div>
+            </div>
+            <p class="entity-hint">點擊任一技術關鍵字，將自動切換至「02 案例檢索」並篩選對應貼文。</p>
+          </section>
+        </div>
+
         <section class="takeaways" aria-labelledby="takeaways-heading">
           <h2 id="takeaways-heading">核心研究結論：獨立開發者的演算法適應策略</h2>
           <div class="takeaway-grid">
             <div class="takeaway-card highlight">
               <div class="takeaway-num">FINDING 01</div>
               <h3>將外部連結移出主文</h3>
-              <p>在 291 篇推廣樣本中，主文無連結的中位數瀏覽為 263 次，含連結僅 71 次（差距 3.7 倍）。將 GitHub 網址置於留言區或串文尾篇是最明確的低成本優化。</p>
+              <p>在 291 篇推廣樣本中，主文無連結的中位數瀏覽為 263 次，含連結僅 71 次（差距 3.7 倍）；若為單圖或影片，外連落差更擴大至 6–9.5 倍。</p>
             </div>
             <div class="takeaway-card">
               <div class="takeaway-num">FINDING 02</div>
@@ -914,15 +1178,25 @@
             <div class="takeaway-card">
               <div class="takeaway-num">FINDING 03</div>
               <h3>採用多圖輪播或三段式串文</h3>
-              <p>多圖輪播（Carousel）在推廣文中具備最高中位數瀏覽（340）與破圈倍數（5.90×）；純文字貼文則建議拆分「痛點鉤子 → 實作重點 → 尾篇導流」三段結構。</p>
+              <p>多圖輪播（Carousel）在推廣文中具備最高中位數瀏覽（340、無連結更達 708）與破圈倍數（5.90×）；純文字貼文則建議拆成三段結構。</p>
             </div>
           </div>
         </section>
+
+        <details class="method-box">
+          <summary>研究方法、統計口徑與資料限制說明</summary>
+          <ul class="method-list">
+            <li><strong>樣本篩選漏斗</strong>：原始爬蟲共收錄 842 筆資料（<code>@aiposthub</code> 100 筆、關鍵字搜尋 742 筆），排除純回覆留言與無瀏覽數紀錄後保留 675 篇有效主文，其中 291 篇經 LLM 語意標註判定為專案／工具推廣文。</li>
+            <li><strong>中位數與平均值口徑</strong>：社群瀏覽數呈現高度右偏分佈，故圖表觸及數與破圈倍數統一採用「中位數」；唯分享讚比（<code>shares / max(likes, 1)</code>）因多數低互動貼文中位數為 0.0，KPI 卡片內之 0.37 為組別平均值。</li>
+            <li><strong>LLM 標註誤差揭露</strong>：為保留原始實驗可重現性，公開資料維持 675 篇／44 篇案例原樣，未人工事後刪改；其中包含 1 篇 <code>@aiposthub</code> 徵才貼文被誤判為推廣文，以及 1 篇 <code>hook_type</code> 跨欄誤標（圖表 2 已排除該筆故標示 n = 290，新版腳本已改用 Pydantic <code>Literal</code> 防止復發）。</li>
+            <li><strong>去識別化處理</strong>：所有個人帳號皆以 SHA-256 不可逆雜湊為 <code>user_&lt;8碼&gt;</code>、移除個人貼文網址並遮蔽內文 Email，原始爬蟲檔不納入公開版本庫。</li>
+          </ul>
+        </details>
       </div>
     </section>
 
     <!-- Panel 2: Explorer -->
-    <section role="tabpanel" id="panel-explorer" aria-labelledby="tab-explorer" hidden="until-found">
+    <section role="tabpanel" id="panel-explorer" aria-labelledby="tab-explorer" hidden>
       <div class="panel-body">
         <div class="section-head">
           <h2>代表性案例檢索庫</h2>
@@ -987,7 +1261,7 @@
     </section>
 
     <!-- Panel 3: Checker & Generator -->
-    <section role="tabpanel" id="panel-generator" aria-labelledby="tab-generator" hidden="until-found">
+    <section role="tabpanel" id="panel-generator" aria-labelledby="tab-generator" hidden>
       <div class="panel-body">
         <div class="workbench">
           <!-- Left: Checker -->
@@ -995,7 +1269,10 @@
             <h2>主文流量健檢</h2>
             <p class="card-lead">貼上預計發布的 Threads 主文草稿，系統依據 675 篇實證規律即時評估四項演算法友善指標。</p>
             <div class="field">
-              <label for="draftInput">主文草稿內容</label>
+              <div class="label-row">
+                <label for="draftInput">主文草稿內容</label>
+                <span id="draftCharCount" class="char-counter">0 / 500 字</span>
+              </div>
               <textarea id="draftInput" rows="7" placeholder="貼上你的 Threads 主文草稿..."></textarea>
             </div>
 
@@ -1057,31 +1334,49 @@
         <section id="genOutputWrap" class="output-wrap" hidden aria-labelledby="outputHeading">
           <div class="output-head">
             <h3 id="outputHeading">生成結果（主文無外部連結）</h3>
-            <span id="copyStatus" class="copy-status" role="status" aria-live="polite"></span>
+            <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+              <span id="copyStatus" class="copy-status" role="status" aria-live="polite"></span>
+              <div class="view-toggle" role="group" aria-label="檢視模式切換">
+                <button type="button" id="viewCardsBtn" aria-pressed="true">三欄卡片</button>
+                <button type="button" id="viewPreviewBtn" aria-pressed="false">Threads 串文預覽</button>
+              </div>
+            </div>
           </div>
-          <div class="thread-grid">
+
+          <div id="threadGrid" class="thread-grid">
             <div class="thread-card">
               <div>
-                <div class="thread-label">PART 01 · 主文鉤子（建議搭多圖輪播）</div>
+                <div class="label-row">
+                  <div class="thread-label">PART 01 · 主文鉤子（建議搭多圖輪播）</div>
+                  <span id="countPart1" class="char-counter">0 / 500</span>
+                </div>
                 <pre id="outPart1" class="thread-body"></pre>
               </div>
               <button type="button" class="btn-ghost" data-copy="outPart1">複製第 1 篇</button>
             </div>
             <div class="thread-card">
               <div>
-                <div class="thread-label">PART 02 · 半技術實戰拆解</div>
+                <div class="label-row">
+                  <div class="thread-label">PART 02 · 半技術實戰拆解</div>
+                  <span id="countPart2" class="char-counter">0 / 500</span>
+                </div>
                 <pre id="outPart2" class="thread-body"></pre>
               </div>
               <button type="button" class="btn-ghost" data-copy="outPart2">複製第 2 篇</button>
             </div>
             <div class="thread-card">
               <div>
-                <div class="thread-label">PART 03 · 留言區導流與討論</div>
+                <div class="label-row">
+                  <div class="thread-label">PART 03 · 留言區導流與討論</div>
+                  <span id="countPart3" class="char-counter">0 / 500</span>
+                </div>
                 <pre id="outPart3" class="thread-body"></pre>
               </div>
               <button type="button" class="btn-ghost" data-copy="outPart3">複製第 3 篇</button>
             </div>
           </div>
+
+          <div id="threadPreview" class="preview-shell" hidden aria-label="Threads 串文擬真預覽"></div>
         </section>
       </div>
     </section>
@@ -1097,31 +1392,65 @@
   <script>
     const EXPLORER_DATA = [{"username": "user_c56f3707", "source_group": "community_builder", "followers": 19784, "views": 508012, "likes": 4191, "replies": 32, "shares": 599, "viral_multiplier": 25.68, "media_type": "video", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "I recently shipped an MCP for my ultimate creative library\n\nyour agent in Claude or ChatGPT can now access the full source code and prompts behind all my websites, along with 500+ art-directed image prompts\n\nreuse the functionality and interactions, swap in your own branding and products, and build something new using "}, {"username": "user_9cb1d14a", "source_group": "community_builder", "followers": 56058, "views": 396288, "likes": 2486, "replies": 22, "shares": 1655, "viral_multiplier": 7.07, "media_type": "text", "has_url_in_main": false, "framing": "痛點解決型", "hook_type": "反直覺與警告", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "I TOLD MY SISTER: \"Send your resume to Claude before you send it anywhere else.\" She did. 3 interviews in 4 days. Same experience. Claude just changed the words. Here are the prompts:"}, {"username": "user_ff0b7f87", "source_group": "community_builder", "followers": 7349, "views": 330627, "likes": 2534, "replies": 27, "shares": 859, "viral_multiplier": 44.99, "media_type": "photo", "has_url_in_main": true, "framing": "痛點解決型", "hook_type": "反直覺與警告", "tech_level": "半技術實戰", "cta_type": "直接附連結導流", "text": "You only use Claude to chat.\n\nOne plugin adds 44 small business skills:\n\n1. Get the guide → https://charliehills.ai/guides/44-claude-skills-for-small-business\n2. Install the Small Business plugin in Cowork\n3. Say \"get me started\" to connect your first 2 tools\n4. Type / then run any of the 44 skills in the graphic\n\nI po"}, {"username": "user_e80ceae9", "source_group": "community_builder", "followers": 4555, "views": 317822, "likes": 6263, "replies": 412, "shares": 1681, "viral_multiplier": 69.77, "media_type": "text", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "提問引發討論", "text": "嗨大家好～👋\n我是朝九晚九的工程師。\n\n自從開始用 Claude Code 後，開發速度直接暴增，我和室友的 side projects 也開始井噴式成長（笑）\n\n所以決定認真經營這個帳號，\n希望有一天能把 side project 做成正業 💻\n\n這裡之後會分享：\napp / web / 開發日常 / 一些奇怪想法\n\n也想認識更多在做作品的人！\n歡迎互追、交流 ✨"}, {"username": "user_4ef4d5d9", "source_group": "community_builder", "followers": 4851, "views": 133688, "likes": 3101, "replies": 166, "shares": 3026, "viral_multiplier": 27.56, "media_type": "photo", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "在我去年年初剛學習AI或是AI agent等相關知識時，大家都推薦直接看李弘毅老師的影片，而我也有發現Github上有不少很棒的學習資源。例如hello-agents就詳細的從大型語言模型(LLM)、Agent代理人的演變與核心架構、甚至是手把手教學實作。\n\n但是，不是每個人在學習之初就能夠找到這些學習資源來認識甚至實作AI，也看到不少人都在詢問想學AI，我該從哪學。\n\n因為這個緣故，我將目前認為滿核心的AI觀念、名詞等等整理成一個學習地圖，並蒐集對應觀念的學習資源與開源專案，讓想學的beginner可以省下找尋資源的時間，逐步學習每個步驟。目前專案支援繁體/簡體中文/英文版本。\n\n專案裡面，我還有另外細分Agent Builder"}, {"username": "user_c56f3707", "source_group": "community_builder", "followers": 19784, "views": 113640, "likes": 775, "replies": 21, "shares": 212, "viral_multiplier": 5.74, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Let your agent cook with my recipes\n\nMy library now has an MCP: connect it to Claude or ChatGPT and your agent gets the full source of every site I built. It can rebuild one 1:1, then make it yours: your brand, your products, your copy.\n\nPlus 500+ tested image prompts for the visuals."}, {"username": "user_bbdefa29", "source_group": "community_builder", "followers": 4019414, "views": 91357, "likes": 757, "replies": 74, "shares": 120, "viral_multiplier": 0.02, "media_type": "photo", "has_url_in_main": false, "framing": "新聞資訊觀點型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "We're introducing the Gemini Decisions API in Google AI Studio, powered by our new Gemini Decision 1 model ⚡\n\nInstead of generating a text response token by token, Gemini Decision 1 evaluates your input (across text, images, audio, video, and PDFs) against up to 1,000 questions to make fast, confident decisions in a si"}, {"username": "user_968a4b8e", "source_group": "community_builder", "followers": 592, "views": 85429, "likes": 305, "replies": 98, "shares": 16, "viral_multiplier": 144.31, "media_type": "photo", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "I'm addicted to Claude Code, literally creating new apps and solutions every day"}, {"username": "user_ea9b8ea0", "source_group": "community_builder", "followers": 137389, "views": 61134, "likes": 266, "replies": 17, "shares": 140, "viral_multiplier": 0.44, "media_type": "text", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "I came across 10 free Claude skills that can transform your Claude slop designs."}, {"username": "user_7e47ba79", "source_group": "community_builder", "followers": 152, "views": 53499, "likes": 70, "replies": 3, "shares": 94, "viral_multiplier": 351.97, "media_type": "photo", "has_url_in_main": false, "framing": "技術實作炫技型", "hook_type": "平鋪直敘", "tech_level": "硬核底層", "cta_type": "無明顯CTA", "text": "Karpathy’s LLM Wiki, Matt Pocock’s skills, pstack, and gstack into one closed engineering loop that runs across Claude Code, Codex, and Antigravity. #ClaudeCode #Codex #Antigravity #AIEngineering #CodingAgents DevTools"}, {"username": "user_d01d523f", "source_group": "community_builder", "followers": 6156, "views": 48679, "likes": 769, "replies": 51, "shares": 259, "viral_multiplier": 7.91, "media_type": "text", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "痛點提問", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "For those yang masih blur AI Agent boleh buat apa, save post ni.\n\nAku explain 23 usecases yg aku dah implement dgn Ai agent kat bawah👇🏻"}, {"username": "user_0de9f13f", "source_group": "community_builder", "followers": 5810, "views": 48011, "likes": 826, "replies": 54, "shares": 131, "viral_multiplier": 8.26, "media_type": "photo", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "直接附連結導流", "text": "antislop udah bisa di install versi rilisan terbaru v3.0.0. \nskill nya ada 5, salah satunya yang paling ngaruh di teks generate slop ai dan ui. \n\nhttps://github.com/miqdadbadjuber/anti-slop/"}, {"username": "user_ff0b7f87", "source_group": "community_builder", "followers": 7349, "views": 47973, "likes": 592, "replies": 16, "shares": 593, "viral_multiplier": 6.53, "media_type": "photo", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "白話場景", "cta_type": "直接附連結導流", "text": "I've made 62+ free Claude guides.\n\nEvery skill and setup I run is here:\n\n1. The Top 53 Claude Skills, ranked\nhttps://drive.google.com/file/d/1SoswRHsGY0oOeWQuKwurXOg2u-OoifL0/view\n\n2. 17 Claude Skills for Social Media\nhttps://github.com/charlie947/social-media-skills\n\n3. Build your whole team, 42 skills\nhttps://docs.go"}, {"username": "user_841e33dc", "source_group": "community_builder", "followers": 12396, "views": 46875, "likes": 472, "replies": 46, "shares": 166, "viral_multiplier": 3.78, "media_type": "carousel", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "反直覺與警告", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Most people install random Claude skills and never use half of them.\n\nBetter move: start with these 5. They cover the biggest gaps:\n\n1. Grill-Me → interview before execution\n2. Humanizer → clean tone, no AI tells\n3. Fact-Checker → flags claims it can't verify\n4. MCP-Builder → custom MCP for any tool\n5. Prompt-Master → "}, {"username": "user_2bae3574", "source_group": "community_builder", "followers": 20935, "views": 41142, "likes": 185, "replies": 26, "shares": 160, "viral_multiplier": 1.97, "media_type": "photo", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "反直覺與警告", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "🚨 BREAKING: Claude is one of the most POWERFUL AI tools online right now.\n\nBut 99% of people only use it for basic questions.\n\nHere are 12 Claude prompts to complete any complex task 10x faster:\n\n(🔖Save this)"}, {"username": "user_1ed0d708", "source_group": "community_builder", "followers": 138, "views": 30761, "likes": 66, "replies": 18, "shares": 31, "viral_multiplier": 222.91, "media_type": "video", "has_url_in_main": false, "framing": "痛點解決型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Real Estate AI Bot Workflow\n\nA detailed visual breakdown of an AI agent workflow designed for real estate that successfully generated $43,000. It features webhooks, API integrations, and auto-fixing output parsers to automate tasks efficiently.\n\n#RealEstateAI #AIAgent #Automation #TechWorkflow #ArtificialIntelligence B"}, {"username": "user_60afdd9b", "source_group": "community_builder", "followers": 19064, "views": 27884, "likes": 529, "replies": 4, "shares": 403, "viral_multiplier": 1.46, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "提問引發討論", "text": "A simple ai agent so you can learn…it’s not as hard as some make it out to be and doesn’t have to be intimidating either. \n\nIn the next vid we will add knowledge and action before deploying. Let me know what other use cases or agents you’d like to build together next!  #aiagent"}, {"username": "user_59d7e688", "source_group": "community_builder", "followers": 1453, "views": 27178, "likes": 220, "replies": 4, "shares": 242, "viral_multiplier": 18.7, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "The 5 most installed Claude skills of 2026:\n\n5. Frontend Design (1.2M): websites that don't look like AI slop\n4. Grill Me (1.7M): Claude questions your plan until there are no gaps\n3. HyperFrames (1.9M): Claude codes and renders a full video\n2. Agent Browser (2M+): Claude uses a real browser for you\n1. Find Skills (alm"}, {"username": "user_e81ac256", "source_group": "community_builder", "followers": 3541, "views": 24598, "likes": 330, "replies": 26, "shares": 80, "viral_multiplier": 6.95, "media_type": "video", "has_url_in_main": false, "framing": "技術實作炫技型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "I asked Astra 6.3 to create a 1-minute short of the Mill Valley Library in Blender and woke up to this 🤯"}, {"username": "user_405ad473", "source_group": "community_builder", "followers": 2647, "views": 24185, "likes": 151, "replies": 33, "shares": 15, "viral_multiplier": 9.14, "media_type": "photo", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "具體數據成果", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "Pecah telor 3 digit Dari AI dan SaaS pertamaku\n\nBeberapa bulan lalu, gak ngerti sama sekali bikin website. Thx to AI kita bisa build and ship things fast nowadays\n\nAI bener2 berhasil 100x my productivity and skills\n\nMore coming.. lets burn more tokens… 🔥\n\nTokenmaxxing Arc"}, {"username": "user_24f95831", "source_group": "community_builder", "followers": 349, "views": 20239, "likes": 451, "replies": 0, "shares": 287, "viral_multiplier": 57.99, "media_type": "carousel", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "5 Claude Skills : Everyone Should Install 🤖⚡️"}, {"username": "user_492bc1d7", "source_group": "community_builder", "followers": 185, "views": 19324, "likes": 79, "replies": 70, "shares": 43, "viral_multiplier": 104.45, "media_type": "text", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "The 5 most popular Claude Skills.\n\nOver 4M installs:\n\n1. Find Skills - 2.5M installs\nTell it what you want Claude to do. It finds a skill that can help and shows you how to add it."}, {"username": "user_ee8f178a", "source_group": "community_builder", "followers": 835, "views": 17466, "likes": 88, "replies": 32, "shares": 31, "viral_multiplier": 20.92, "media_type": "photo", "has_url_in_main": false, "framing": "技術實作炫技型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "🚀 Everyone is talking about AI Agents. I decided to stop talking and build my own AI office. 😂\n\nI have 8 AI agents, each with a dedicated role:\n\n🏗️ Architect | 🔌 API Designer\n💻 Full-Stack Dev | 🔍 Code Reviewer\n📊 Research Analyst + others.\n\nOne instruction from me. They split the work and execute simultaneously.\nThe cra"}, {"username": "user_9cb1d14a", "source_group": "community_builder", "followers": 56058, "views": 16157, "likes": 213, "replies": 17, "shares": 138, "viral_multiplier": 0.29, "media_type": "video", "has_url_in_main": false, "framing": "技術實作炫技型", "hook_type": "反直覺與警告", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Everyone is using Claude to edit their Reels. But almost no one is using it to create an entire digital product, from the sales page to the interactive learning experience. Here’s exactly how I set it up:"}, {"username": "user_3cfcf0a5", "source_group": "community_builder", "followers": 12233, "views": 15939, "likes": 341, "replies": 12, "shares": 129, "viral_multiplier": 1.3, "media_type": "carousel", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "提問引發討論", "text": "aight i’m coming clean, I try not to use 50 claude code skills and mcps. atm these are the 6 I actually use in my 9-5 as an engineer as part of my AI coding workflow!\n\nsave this for your next build 🔖\u2028\nwhat’s one skill or mcp you use every day?\n\n#claudeskills #claudecode #aiskills #softwareengineer #aicoding developerto"}, {"username": "user_f23e3866", "source_group": "community_builder", "followers": 38, "views": 11190, "likes": 143, "replies": 136, "shares": 38, "viral_multiplier": 294.47, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "8 FREE GITHUB REPOS THAT CAN SUPERCHARGE YOUR AI TRADING BOT.\n\nFrom DeepSeek, Google, NVIDIA, Cloudflare, and Cursor.\n\nAgent frameworks. Market research. Strategy testing. Automation. Risk management.\n\nEverything you need to build a smarter AI trading system without starting from scratch.\n\nStop watching. Start building"}, {"username": "user_6b8b6bf7", "source_group": "community_builder", "followers": 4, "views": 750, "likes": 14, "replies": 4, "shares": 6, "viral_multiplier": 187.5, "media_type": "text", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "反直覺與警告", "tech_level": "半技術實戰", "cta_type": "直接附連結導流", "text": "AI Agent로 코딩하면 코드 만드는 속도는 빨라지는데,\n정작 “지금 이 코드베이스가 어떤 구조지?”를 이해하는 건 더 어려워지는 것 같아요.\n\n그래서 오픈소스 프로젝트 Ontology Atlas를 만들었습니다.\n\nDomain / Capability / Dependency를 그래프로 보여주고,\n변경 영향 범위(blast radius)도 탐색할 수 있습니다.\n\n정보는 별도 DB가 아니라 repo 안의 `atlas/` Markdown에 저장됩니다.\n사람은 Git diff로 리뷰하고, AI Agent는 MCP로 같은 컨텍스트를 읽습니다.\n\n“코드의 의미도 버저닝할 수 있"}, {"username": "user_12d458f5", "source_group": "community_builder", "followers": 2, "views": 272, "likes": 2, "replies": 1, "shares": 1, "viral_multiplier": 136.0, "media_type": "video", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "OpenAI just dropped a goldmine for building GPT-6.3 Astra agents.\n20 blueprints. 5 chapters. Completely free.\nCovers everything:\n→ 24-hour persistent agents\n→ MCP tools and secure tunnels\n→ Codex subagents and workflows\n→ Agent sandboxing and guardrails\n→ Evals, tracing and code migrations\nNo expensive course. No paywa"}, {"username": "user_fb3a3e4c", "source_group": "community_builder", "followers": 45, "views": 5864, "likes": 57, "replies": 6, "shares": 12, "viral_multiplier": 130.31, "media_type": "photo", "has_url_in_main": false, "framing": "痛點解決型", "hook_type": "平鋪直敘", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Whoever fixed frontend by dropping this skill deserves a raise"}, {"username": "user_57c0633f", "source_group": "community_builder", "followers": 99, "views": 12204, "likes": 62, "replies": 131, "shares": 19, "viral_multiplier": 123.27, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "反直覺與警告", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "IF YOU'RE BUILDING AI TRADING BOTS IN 2027, THESE TOOLS ARE WORTH LEARNING.\n\nOne AI agent can now handle workflows that once required an entire research team.\n\n→ Scan markets\n→ Detect patterns\n→ Test strategies\n→ Connect exchange APIs\n→ Automate risk checks\n→ Coordinate AI agents\n\nYou don't need to build a massive team"}, {"username": "user_295ff3aa", "source_group": "community_builder", "followers": 1, "views": 121, "likes": 0, "replies": 2, "shares": 0, "viral_multiplier": 121.0, "media_type": "carousel", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "無明顯CTA", "text": "Four GitHub repos blew up this week. From GitHub Trending (weekly, 29 Nov 2026): meta/astryx, google-labs-code/stitch-skills, GoogleChrome/modern-web-guidance-src and ChromeDevTools/chrome-devtools-mcp."}, {"username": "user_9036f381", "source_group": "community_builder", "followers": 1, "views": 113, "likes": 0, "replies": 0, "shares": 0, "viral_multiplier": 113.0, "media_type": "carousel", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "半技術實戰", "cta_type": "直接附連結導流", "text": "Been working on devGraph, a different take on Git contribution graphs.\n\n24 visual styles, customizable animations, HD & Pixelated rendering, and plenty of room to experiment.\n\nBuilt for React and Next.js, with an AI-agent skill included.\n\nhttps://github.com/bitzzdev/devGraph"}, {"username": "user_26cacb80", "source_group": "community_builder", "followers": 1, "views": 109, "likes": 2, "replies": 0, "shares": 0, "viral_multiplier": 109.0, "media_type": "carousel", "has_url_in_main": false, "framing": "新聞資訊觀點型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "直接附連結導流", "text": "Muse is Meta’s new AI agent, and it works differently from the chat apps you know. Swipe to see what an agent actually does, what you can hand it, and where you stay in charge.\n\nThe app screens are a simplified demo drawn for this post. Jolly picture: Meta.\n\nSources: Meta Newsroom (Sept 8, Nov 23 and Dec 7, 2026), Tech"}, {"username": "user_2196e4e6", "source_group": "community_builder", "followers": 2, "views": 214, "likes": 3, "replies": 2, "shares": 0, "viral_multiplier": 107.0, "media_type": "video", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "痛點提問", "tech_level": "半技術實戰", "cta_type": "直接附連結導流", "text": "Why pay $1,500/month for sales tools when AI agents can build your own sales engine?\n\n7 free GitHub tools can help automate:\n\n- Lead discovery.\n- Company research.\n- Prospect scoring.\n- Personalized emails.\n- Automated outreach workflows.\n\nOne AI agent finds leads, another researches them, and another handles outreach."}, {"username": "user_b30f019e", "source_group": "community_builder", "followers": 59, "views": 5732, "likes": 35, "replies": 5, "shares": 66, "viral_multiplier": 97.15, "media_type": "photo", "has_url_in_main": false, "framing": "免費開源資源型", "hook_type": "痛點提問", "tech_level": "半技術實戰", "cta_type": "引導留言領取", "text": "你的 Claude Code 還在裸奔嗎？XD\n\n看到一份「10 月 GitHub 星數成長最快的 10 個 Claude Skills」榜單，順手把它們各自能幹嘛整理成中文版。\n\n有幫 AI 改掉亂寫程式習慣的、有專門抓資安漏洞的，也有拯救「一看就知道是 AI 做的網站」的。\n\n不用全部裝，挑你現在最需要的就好!!!!\n用途跟倉庫連結放下面，存起來保平安👇"}, {"username": "user_1b652315", "source_group": "community_builder", "followers": 25, "views": 1746, "likes": 26, "replies": 14, "shares": 51, "viral_multiplier": 69.84, "media_type": "video", "has_url_in_main": false, "framing": "痛點解決型", "hook_type": "具體數據成果", "tech_level": "白話場景", "cta_type": "無明顯CTA", "text": "Kerjaan KHUSUS buat PEMALES yang mau 2 digit sebulan ‼️#picsartpartner #picsartmcp @picsart"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 6153, "likes": 28, "replies": 2, "shares": 21, "viral_multiplier": 0.07, "media_type": "text", "has_url_in_main": false, "framing": "開發日誌故事型", "hook_type": "平鋪直敘", "tech_level": "白話場景", "cta_type": "直接附連結導流", "text": "《AI 郵報》招募｜整合行銷專案經理\n我們在找一位能主動規劃行銷、獨立提案，也能親自把專案做到交付的夥伴。\n工作內容\n\n行銷策略規劃｜負責《AI 郵報》與學院的行銷策略規劃，並與團隊協作推進。\n品牌合作企劃｜從科技新品、品牌需求與產業活動找出合作切入點，規劃內容、社群或活動方案。\n提案與報價｜主持客戶需求會議、製作提案、向合作夥伴詢價，估算成本與毛利，擬定報價及交付範圍。\n專案執行與成效回報｜擔任主要對外窗口，協調內外部夥伴，跟進時程、審稿、上線與驗收，整理成效並提出後續合作方案。\n\n應徵方式\n請將履歷寄至 [REDACTED_EMAIL]，並附上以下資料。"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 1032, "likes": 0, "replies": 0, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "新聞資訊觀點型", "hook_type": "痛點提問", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "升級 iOS 27.3 之後叫 Siri AI 幫忙整理旅行筆記寄信，結果跳出「今日用量已達上限」？\nApple 正式把 Apple Intelligence 與 Siri AI 的雲端每日額度跟 iCloud+ 方案綁在一起：免費與 50GB 只有標準額度，200GB 起加倍，12TB 最多拉到 20 倍！\n\n用完額度會不會連設鬧鐘、傳訊息都不能用？\n台灣用戶到底要不要多花錢升級 iCloud+，這篇把四類受限功能跟家庭共享分攤一次算清楚👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 885, "likes": 14, "replies": 2, "shares": 3, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "技術實作炫技型", "hook_type": "具體數據成果", "tech_level": "硬核底層", "cta_type": "引導留言領取", "text": "跑本機大模型一定要裝 Linux、NVIDIA 驅動、CUDA 跟幾十 GB 的 Python 環境？\nGitHub 暴紅 8,200 星的開源神作《llm-asm》把整套作業系統直接砍掉！用純組合語言寫成 500KB 不到的 UEFI 開機檔，插隨身碟開機直接用單張 RTX 3090 跑出 Qwen4-35B 每秒 150 個 token！\n\n不進 Windows、不裝驅動程式就能直接接管顯卡跑 AI，\n這個硬核專案到底怎麼做到、支援哪些顯卡跟網卡限制一次看👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 759, "likes": 0, "replies": 0, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "痛點提問", "tech_level": "半技術實戰", "cta_type": "引導留言領取", "text": "以前把 Hermes Agent 跑在雲端主機上，每次用筆電連線都要手動貼網址跟 Token，更別提讓雲端代理幫忙看本機資料夾！\nGitHub 27 萬星開源代理 Hermes Agent 正式推出 1.0 桌面大改版，登入帳號後雲端機器自動出現，經你允許還可以直接操作你的電腦！\n\n不碰終端機也能一鍵安裝，桌面版也終於跟 CLI 同步版本與自動更新，\n但遠端操作權限、開機自啟預設值跟 Windows 升級卡關怎麼解👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 711, "likes": 0, "replies": 0, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "痛點提問", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "外面一門生成式 AI 或 Python 數據班動輒一兩萬塊，轉職養成班甚至十萬起跳？\n其實台灣在職勞工每人每三年都有「10 萬元」政府補助額度，15 到 29 歲待業青年符合資格甚至能「零元上課」，還月領最高 8,000 元學習獎勵金！\n\n而且指定 AI 班別現在連付費訂閱工具費都納入補助（最高 8,000 元），\n勞動部跟工研院產業學院 2026 最新免費與補助 AI 課程怎麼挑、怎麼搶名額👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 692, "likes": 0, "replies": 0, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "免費開源資源型", "hook_type": "具體數據成果", "tech_level": "硬核底層", "cta_type": "引導留言領取", "text": "會說話、嘴形完全對上的互動 AI 數位人，現在不用每次把聲音送到雲端 GPU，單張 RTX 5090 就能在自己電腦本機跑出每秒 40 格！\n新開源專案 LocAvatar 把語音辨識、語音合成、Vidu S3 數位人嘴形與超解析全部串在同一台主機！\n\n但先別急著下載 41GB 模型檔：\nWindows 與 Mac 目前都還沒開放，而且 64GB 系統記憶體跟授權限制才是真正門檻👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 643, "likes": 7, "replies": 2, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "新聞資訊觀點型", "hook_type": "反直覺與警告", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "GPT-6.3 Astra 上線後，中文社群瘋傳「免費用 ChatGPT Pro 六個月」的官方表單，\n這確實是 OpenAI 的 Codex for Open Source 官方計畫，但填了表並不等於人人有獎！\n\n入選開源維護者可拿 6 個月 ChatGPT Pro 與 API 點數，\n到底什麼專案才過關、網傳的免費 Plus 與 Business 連結又哪些是坑👇"}, {"username": "aiposthub", "source_group": "media_kol", "followers": 86594, "views": 549, "likes": 3, "replies": 2, "shares": 0, "viral_multiplier": 0.01, "media_type": "text", "has_url_in_main": true, "framing": "新聞資訊觀點型", "hook_type": "痛點提問", "tech_level": "白話場景", "cta_type": "引導留言領取", "text": "打開 ChatGPT 突然發現上方的 Chat 與 Work 分頁不見了？連剛推出的 GPT-6.3 Astra 都不知道去哪選？\nOpenAI 12 月 14 日起正式移除 Work 分頁，把做簡報、建網站、開瀏覽器代辦的能力全部併進一般對話的「推理滑桿」裡！\n\n不看說明直接亂滑，不只找不到 Work 工具，還可能默默讓系統自動升級扣走大量額度，\n新介面怎麼開 Astra、舊 Work 對話跟本機檔案去哪找👇"}];
 
-    // Accessible Tabs (selection follows focus, arrow-key roving tabindex, beforematch support)
+    // Motion controller (GSAP + prefers-reduced-motion via gsap.matchMedia)
+    const hasGsap = typeof window.gsap !== 'undefined';
+    const tablistWrap = document.getElementById('tablistWrap');
+    const tablistEl = tablistWrap.querySelector('.tablist');
+    const tabIndicator = document.getElementById('tabIndicator');
+    let reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function moveTabIndicator(tab, immediate = false) {
+      if (!hasGsap || !tab) return;
+      const wrapRect = tablistWrap.getBoundingClientRect();
+      const tabRect = tab.getBoundingClientRect();
+      const x = tabRect.left - wrapRect.left;
+      const scaleX = Math.max(tabRect.width, 1);
+
+      if (immediate || reduceMotion) {
+        gsap.set(tabIndicator, { x, scaleX });
+      } else {
+        gsap.to(tabIndicator, {
+          x,
+          scaleX,
+          duration: 0.28,
+          ease: 'power3.out',
+          overwrite: 'auto'
+        });
+      }
+    }
+
+    function animatePanelEntrance(panel) {
+      if (!hasGsap || reduceMotion) return;
+      const body = panel.querySelector('.panel-body');
+      if (!body) return;
+      gsap.fromTo(
+        body,
+        { y: 10, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.28, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform,opacity' }
+      );
+    }
+
+    // Accessible Tabs (standard hidden attribute, arrow-key roving tabindex)
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
     const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
 
     function activateTab(nextTab, { focus = false } = {}) {
+      let activePanel = null;
       tabs.forEach((tab, idx) => {
         const selected = tab === nextTab;
         tab.setAttribute('aria-selected', String(selected));
         tab.tabIndex = selected ? 0 : -1;
-
-        const panel = panels[idx];
-        if (selected) {
-          panel.removeAttribute('hidden');
-          panel.tabIndex = 0;
-        } else {
-          panel.hidden = 'until-found';
-          panel.removeAttribute('tabindex');
-        }
+        panels[idx].hidden = !selected;
+        if (selected) activePanel = panels[idx];
       });
 
       if (typeof nextTab.scrollIntoView === 'function') {
-        nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+        nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
+      moveTabIndicator(nextTab);
       if (focus) nextTab.focus();
-      if (nextTab.id === 'tab-explorer') renderExplorer();
+      if (nextTab.id === 'tab-explorer') renderExplorer(true);
+      if (activePanel) animatePanelEntrance(activePanel);
     }
 
     tabs.forEach((tab, index) => {
@@ -1140,9 +1469,17 @@
       });
     });
 
-    panels.forEach((panel, idx) => {
-      panel.addEventListener('beforematch', () => activateTab(tabs[idx]));
-    });
+    if (hasGsap) {
+      tablistWrap.classList.add('has-gsap');
+      window.addEventListener('resize', () => {
+        const current = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+        moveTabIndicator(current, true);
+      });
+      tablistEl.addEventListener('scroll', () => {
+        const current = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+        moveTabIndicator(current, true);
+      }, { passive: true });
+    }
 
     // Charts (editorial horizontal bars, restrained palette)
     const chartFont = '"Noto Sans TC", sans-serif';
@@ -1226,6 +1563,100 @@
       ['#15803D', '#B91C1C', '#C2410C', '#D6D3CD', '#D6D3CD']
     );
 
+    // Chart 5: Media x External URL interaction (grouped horizontal bar)
+    new Chart(document.getElementById('chartMediaUrl'), {
+      type: 'bar',
+      data: {
+        labels: ['多圖輪播 (Carousel)', '單圖 (Photo)', '純文字 (Text)', '影片 (Video)'],
+        datasets: [
+          {
+            label: '主文無連結',
+            data: [708, 570.5, 230, 183],
+            backgroundColor: '#18181B',
+            borderRadius: 3,
+            barPercentage: 0.78,
+            categoryPercentage: 0.72
+          },
+          {
+            label: '主文含連結',
+            data: [226.5, 60, 163, 30],
+            backgroundColor: '#C2410C',
+            borderRadius: 3,
+            barPercentage: 0.78,
+            categoryPercentage: 0.72
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: { boxWidth: 10, boxHeight: 10, usePointStyle: false, font: { family: chartFont, size: 11 } }
+          },
+          tooltip: {
+            backgroundColor: '#18181B',
+            titleFont: { family: chartFont, weight: '600' },
+            bodyFont: { family: monoFont },
+            padding: 10,
+            cornerRadius: 4,
+            callbacks: {
+              label: (ctx) => ` ${ctx.dataset.label}：${ctx.parsed.x.toLocaleString()} 次中位數瀏覽`
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { color: '#ECEAE3' },
+            border: { display: false },
+            ticks: { font: { family: monoFont, size: 11 }, color: '#76736C' }
+          },
+          y: {
+            grid: { display: false },
+            border: { color: '#D6D3CD' },
+            ticks: { color: '#18181B', font: { size: 12 } }
+          }
+        }
+      }
+    });
+
+    // Top AI Tech Entities (deduped per promo post, click jumps to Explorer)
+    const TOP_ENTITIES = [
+      { name: 'AI Agent', count: 78 },
+      { name: 'Claude', count: 76 },
+      { name: 'MCP', count: 57 },
+      { name: 'Claude Code', count: 40 },
+      { name: 'Muse', count: 21 },
+      { name: 'GitHub', count: 16 },
+      { name: 'Claude Skills', count: 13 },
+      { name: 'Codex', count: 9 },
+      { name: 'ChatGPT', count: 7 },
+      { name: 'Cursor', count: 7 },
+      { name: 'Gemini', count: 6 },
+      { name: 'LLM', count: 4 }
+    ];
+
+    const entityListEl = document.getElementById('entityList');
+    entityListEl.innerHTML = TOP_ENTITIES.map(e =>
+      `<button type="button" class="entity-btn" data-entity="${escapeHtml(e.name)}"><span>${escapeHtml(e.name)}</span><span class="entity-count">${e.count}</span></button>`
+    ).join('');
+
+    entityListEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-entity]');
+      if (!btn) return;
+      document.getElementById('filterFraming').value = 'ALL';
+      document.getElementById('filterHook').value = 'ALL';
+      document.getElementById('filterMedia').value = 'ALL';
+      document.getElementById('filterSort').value = 'views';
+      document.getElementById('filterSearch').value = btn.dataset.entity;
+      activateTab(document.getElementById('tab-explorer'));
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+
     // Explorer
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, c => ({
@@ -1233,7 +1664,7 @@
       }[c]));
     }
 
-    function renderExplorer() {
+    function renderExplorer(animateCards = false) {
       const f = document.getElementById('filterFraming').value;
       const h = document.getElementById('filterHook').value;
       const m = document.getElementById('filterMedia').value;
@@ -1290,33 +1721,70 @@
           </article>
         `;
       }).join('');
+
+      if (animateCards && hasGsap && !reduceMotion) {
+        const cards = Array.from(grid.querySelectorAll('.case-card')).slice(0, 12);
+        if (cards.length) {
+          gsap.fromTo(
+            cards,
+            { y: 12, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.3, stagger: 0.025, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform,opacity' }
+          );
+        }
+      }
     }
 
     ['filterFraming', 'filterHook', 'filterMedia', 'filterSort'].forEach(id => {
-      document.getElementById(id).addEventListener('change', renderExplorer);
+      document.getElementById(id).addEventListener('change', () => renderExplorer(true));
     });
-    document.getElementById('filterSearch').addEventListener('input', renderExplorer);
+    document.getElementById('filterSearch').addEventListener('input', () => renderExplorer(false));
 
     // Draft Checker
+    const scoreState = { value: 0 };
+
+    function setScoreBar(ratio, colorVar) {
+      const barEl = document.getElementById('scoreBar');
+      barEl.style.backgroundColor = colorVar;
+      if (hasGsap && !reduceMotion) {
+        gsap.to(barEl, { scaleX: ratio, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
+      } else {
+        barEl.style.transform = `scaleX(${ratio})`;
+      }
+    }
+
+    function updateCharCounter(el, len, withUnit = false) {
+      el.textContent = withUnit ? `${len} / 500 字` : `${len} / 500`;
+      el.className = 'char-counter' + (len > 500 ? ' danger' : len > 420 ? ' warn' : '');
+    }
+
     function checkDraft() {
-      const text = document.getElementById('draftInput').value.trim();
+      const rawText = document.getElementById('draftInput').value;
+      const text = rawText.trim();
+      const charCount = rawText.length;
       const valEl = document.getElementById('scoreVal');
       const badgeEl = document.getElementById('scoreBadge');
-      const barEl = document.getElementById('scoreBar');
       const listEl = document.getElementById('checkList');
+      updateCharCounter(document.getElementById('draftCharCount'), charCount, true);
 
       if (!text) {
+        scoreState.value = 0;
         valEl.textContent = '--';
         valEl.className = 'score-num';
         badgeEl.textContent = '等待輸入';
-        barEl.style.width = '0%';
-        barEl.style.backgroundColor = 'var(--muted)';
+        setScoreBar(0, 'var(--muted)');
         listEl.innerHTML = '';
         return;
       }
 
       let score = 100;
       const items = [];
+
+      if (charCount > 500) {
+        score -= 20;
+        items.push({ cls: 'danger', msg: `已超過 Threads 單篇 500 字上限（目前 ${charCount} 字）：建議將技術細節拆至第 2 篇串文。` });
+      } else {
+        items.push({ cls: 'ok', msg: `字數符合 Threads 單篇 500 字限制（目前 ${charCount} 字）。` });
+      }
 
       const hasUrl = /https?:\/\/|github\.com|\.com\/|\.io\//i.test(text);
       if (hasUrl) {
@@ -1352,12 +1820,31 @@
 
       score = Math.max(0, score);
       const tone = score >= 80 ? 'ok' : score >= 60 ? 'warn' : 'danger';
-      valEl.textContent = `${score} / 100`;
       valEl.className = `score-num ${tone}`;
       badgeEl.textContent = score >= 80 ? '高潛力結構' : score >= 60 ? '建議微調' : '風險偏高，建議改寫';
-      barEl.style.width = `${score}%`;
-      barEl.style.backgroundColor = `var(--${tone})`;
+      setScoreBar(score / 100, `var(--${tone})`);
+
+      if (hasGsap && !reduceMotion) {
+        gsap.to(scoreState, {
+          value: score,
+          duration: 0.35,
+          ease: 'power2.out',
+          overwrite: 'auto',
+          onUpdate: () => { valEl.textContent = `${Math.round(scoreState.value)} / 100`; }
+        });
+      } else {
+        scoreState.value = score;
+        valEl.textContent = `${score} / 100`;
+      }
+
       listEl.innerHTML = items.map(i => `<li class="check-item ${i.cls}">${escapeHtml(i.msg)}</li>`).join('');
+      if (hasGsap && !reduceMotion) {
+        gsap.fromTo(
+          listEl.children,
+          { y: 6, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform,opacity' }
+        );
+      }
     }
 
     document.getElementById('draftInput').addEventListener('input', checkDraft);
@@ -1390,6 +1877,50 @@
       }
     };
 
+    let currentThreadView = 'cards';
+
+    function renderThreadPreview(parts) {
+      const container = document.getElementById('threadPreview');
+      const metaLabels = ['主文 · 建議搭多圖輪播', '串文 2/3 · 半技術拆解', '串文 3/3 · 導流與互動'];
+      container.innerHTML = parts.map((body, idx) => `
+        <article class="preview-post">
+          <div class="preview-rail" aria-hidden="true">
+            <div class="preview-avatar">DEV</div>
+            <div class="preview-line"></div>
+          </div>
+          <div>
+            <div class="preview-meta">
+              <span class="preview-handle">@your_dev_handle</span>
+              <span class="char-counter${body.length > 500 ? ' danger' : ''}">${metaLabels[idx]} · ${body.length}/500</span>
+            </div>
+            <p class="preview-text">${escapeHtml(body)}</p>
+            <div class="preview-actions">讚 · 回覆 · 轉發 · 分享</div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function setThreadView(mode) {
+      currentThreadView = mode;
+      const isPreview = mode === 'preview';
+      const gridEl = document.getElementById('threadGrid');
+      const previewEl = document.getElementById('threadPreview');
+      gridEl.hidden = isPreview;
+      previewEl.hidden = !isPreview;
+      document.getElementById('viewCardsBtn').setAttribute('aria-pressed', String(!isPreview));
+      document.getElementById('viewPreviewBtn').setAttribute('aria-pressed', String(isPreview));
+
+      if (hasGsap && !reduceMotion) {
+        const target = isPreview ? previewEl.querySelectorAll('.preview-post') : gridEl.querySelectorAll('.thread-card');
+        if (target.length) {
+          gsap.fromTo(target, { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.28, stagger: 0.06, ease: 'power2.out', overwrite: 'auto', clearProps: 'transform,opacity' });
+        }
+      }
+    }
+
+    document.getElementById('viewCardsBtn').addEventListener('click', () => setThreadView('cards'));
+    document.getElementById('viewPreviewBtn').addEventListener('click', () => setThreadView('preview'));
+
     function generateThread() {
       const name = document.getElementById('genName').value.trim() || '我的開源專案';
       const pain = document.getElementById('genPain').value.trim() || '每天都在重複手動處理繁瑣工作流？';
@@ -1405,7 +1936,23 @@
       document.getElementById('outPart1').textContent = p1;
       document.getElementById('outPart2').textContent = p2;
       document.getElementById('outPart3').textContent = p3;
-      document.getElementById('genOutputWrap').hidden = false;
+      updateCharCounter(document.getElementById('countPart1'), p1.length);
+      updateCharCounter(document.getElementById('countPart2'), p2.length);
+      updateCharCounter(document.getElementById('countPart3'), p3.length);
+      renderThreadPreview([p1, p2, p3]);
+
+      const outWrap = document.getElementById('genOutputWrap');
+      outWrap.hidden = false;
+
+      if (hasGsap && !reduceMotion) {
+        const items = currentThreadView === 'preview'
+          ? outWrap.querySelectorAll('.preview-post')
+          : outWrap.querySelectorAll('.thread-card');
+        const tl = gsap.timeline({ defaults: { duration: 0.34, ease: 'power3.out' } });
+        tl.fromTo(outWrap, { y: 12, opacity: 0 }, { y: 0, opacity: 1, clearProps: 'transform,opacity' }, 0)
+          .fromTo(items, { y: 14, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.08, clearProps: 'transform,opacity' }, 0.06);
+      }
+      outWrap.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
 
       document.getElementById('draftInput').value = p1;
       checkDraft();
@@ -1442,7 +1989,54 @@
       });
     });
 
-    renderExplorer();
+    renderExplorer(false);
+
+    // Initial GSAP editorial entrance timeline (respecting prefers-reduced-motion)
+    if (hasGsap) {
+      const mm = gsap.matchMedia();
+      mm.add(
+        {
+          normal: '(prefers-reduced-motion: no-preference)',
+          reduce: '(prefers-reduced-motion: reduce)'
+        },
+        (context) => {
+          reduceMotion = context.conditions.reduce;
+          const activeTab = () => tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0];
+          moveTabIndicator(activeTab(), true);
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => moveTabIndicator(activeTab(), true));
+          }
+
+          if (reduceMotion) return;
+
+          const intro = gsap.timeline({ defaults: { duration: 0.45, ease: 'power3.out' } });
+          intro
+            .addLabel('masthead', 0)
+            .from('.masthead-top', { y: -10, autoAlpha: 0, clearProps: 'transform,opacity,visibility' }, 'masthead')
+            .addLabel('kpis', 0.08)
+            .from('.kpi-item', { y: 14, autoAlpha: 0, stagger: 0.06, clearProps: 'transform,opacity,visibility' }, 'kpis')
+            .addLabel('charts', 0.22)
+            .from('.chart-card, .entity-panel', { y: 16, autoAlpha: 0, stagger: 0.07, clearProps: 'transform,opacity,visibility' }, 'charts')
+            .addLabel('takeaways', 0.42)
+            .from('.takeaway-card', { y: 14, autoAlpha: 0, stagger: 0.06, clearProps: 'transform,opacity,visibility' }, 'takeaways');
+
+          // KPI numeric roll-up (tabular-nums prevents jitter)
+          document.querySelectorAll('[data-count]').forEach((el) => {
+            const target = parseFloat(el.dataset.count);
+            const decimals = parseInt(el.dataset.decimals || '0', 10);
+            const counter = { val: 0 };
+            intro.to(counter, {
+              val: target,
+              duration: 0.75,
+              ease: 'power2.out',
+              onUpdate: () => {
+                el.textContent = decimals ? counter.val.toFixed(decimals) : Math.round(counter.val).toString();
+              }
+            }, 'kpis');
+          });
+        }
+      );
+    }
   </script>
 </body>
 </html>
